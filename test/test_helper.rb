@@ -13,3 +13,21 @@ module ActiveSupport
     # Add more helper methods to be used by all tests here...
   end
 end
+
+module ActionDispatch
+  class IntegrationTest
+    # Helper method to create an access token for a user
+    def create_access_token(user)
+      Doorkeeper::AccessToken.create!(
+        resource_owner_id: user.id,
+        expires_in: 2.hours,
+        scopes: ""
+      )
+    end
+
+    # Helper method to add authorization header
+    def auth_headers(token)
+      { "Authorization" => "Bearer #{token.token}" }
+    end
+  end
+end

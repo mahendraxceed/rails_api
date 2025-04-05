@@ -336,6 +336,53 @@ Doorkeeper::Application.all
 Doorkeeper::AccessToken.all
 ```
 
+## Testing
+
+The application includes comprehensive integration tests for all API endpoints.
+
+### Run Tests
+
+```bash
+# Run all tests
+rails test
+
+# Run specific test file
+rails test test/integration/oauth_token_test.rb
+rails test test/integration/api/v1/users_test.rb
+
+# Run with verbose output
+rails test -v
+```
+
+### Test Coverage
+
+**OAuth Token Tests** (`test/integration/oauth_token_test.rb`):
+- Get access token with valid credentials
+- Reject invalid credentials
+- Refresh access token
+- Revoke access token
+
+**Users API Tests** (`test/integration/api/v1/users_test.rb`):
+- Get current user (authenticated)
+- List all users (admin & regular user)
+- Get user by ID
+- Create user (admin only, with authorization checks)
+- Update user (own profile & admin permissions)
+- Delete user (admin only)
+- Authorization error handling
+
+### Test Fixtures
+
+User fixtures are defined in `test/fixtures/users.yml`:
+- `admin` - Admin user (admin@test.com / password123)
+- `regular_user` - Regular user (user@test.com / password123)
+
+### Test Helpers
+
+Helper methods in `test/test_helper.rb`:
+- `create_access_token(user)` - Create Doorkeeper access token for testing
+- `auth_headers(token)` - Generate authorization headers with Bearer token
+
 ## License
 
 This project is available as open source under the terms of the MIT License.
