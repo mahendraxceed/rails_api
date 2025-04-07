@@ -1,16 +1,18 @@
 # Rails API with Doorkeeper & Devise
 
-A Rails 8 API-only application with OAuth2 authentication using Doorkeeper and Devise.
+A Rails 8 API-only application with OAuth2 authentication using Doorkeeper and Devise, featuring role-based authorization with CanCanCan.
 
 ## Features
 
 - **Rails 8.0.2** - Latest Rails version configured as API-only
 - **Devise** - User authentication
 - **Doorkeeper** - OAuth2 provider
+- **CanCanCan** - Role-based authorization
 - **MySQL** - Database
 - **Password Grant Flow** - Direct username/password authentication
 - **Refresh Tokens** - Automatic token refresh support
 - **User Roles** - Admin and User roles using enum
+- **RESTful API** - Complete Users CRUD with authorization
 
 ## Requirements
 
@@ -45,6 +47,28 @@ The seed file creates:
 ```bash
 rails server
 ```
+
+## Postman Collection
+
+A complete Postman collection is available at `postman_collection.json` with all API endpoints configured.
+
+### Import to Postman
+
+1. Open Postman
+2. Click **Import** button
+3. Select `postman_collection.json` file
+4. The collection includes:
+   - Environment variables (base_url, access_token, refresh_token)
+   - All authentication endpoints
+   - All user management endpoints
+   - Auto-save tokens after authentication
+
+### Using the Collection
+
+1. **Get Access Token**: Run "Get Access Token" request first
+   - Tokens are automatically saved to collection variables
+2. **Use API Endpoints**: All subsequent requests use the saved token
+3. **Refresh Token**: Use "Refresh Token" when access token expires
 
 ## API Usage
 
@@ -97,6 +121,112 @@ Content-Type: application/x-www-form-urlencoded
 token=YOUR_ACCESS_TOKEN
 ```
 
+### Users API Endpoints
+
+All user endpoints require authentication via Bearer token.
+
+#### Get Current User
+
+```bash
+GET /api/v1/users/me
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+**Response:**
+```json
+{
+  "id": 1,
+  "email": "admin@example.com",
+  "name": "Admin User",
+  "role": "admin",
+  "created_at": "2025-11-23T10:52:54.000Z",
+  "updated_at": "2025-11-23T10:52:54.000Z"
+}
+```
+
+#### List All Users
+
+```bash
+GET /api/v1/users
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+**Response:**
+```json
+[
+  {
+    "id": 1,
+    "email": "admin@example.com",
+    "name": "Admin User",
+    "role": "admin",
+    "created_at": "2025-11-23T10:52:54.000Z",
+    "updated_at": "2025-11-23T10:52:54.000Z"
+  }
+]
+```
+
+#### Get User by ID
+
+```bash
+GET /api/v1/users/:id
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+#### Create User (Admin Only)
+
+```bash
+POST /api/v1/users
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "user": {
+    "email": "newuser@example.com",
+    "name": "New User",
+    "password": "password123",
+    "password_confirmation": "password123",
+    "role": "user"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "id": 2,
+  "email": "newuser@example.com",
+  "name": "New User",
+  "role": "user",
+  "created_at": "2025-11-23T11:00:00.000Z",
+  "updated_at": "2025-11-23T11:00:00.000Z"
+}
+```
+
+#### Update User
+
+```bash
+PATCH /api/v1/users/:id
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "user": {
+    "name": "Updated Name"
+  }
+}
+```
+
+**Note:** Regular users can only update their own profile. Admins can update any user.
+
+#### Delete User (Admin Only)
+
+```bash
+DELETE /api/v1/users/:id
+Authorization: Bearer YOUR_ACCESS_TOKEN
+```
+
+**Response:** `204 No Content`
+
 ## Configuration
 
 ### Doorkeeper Settings
@@ -125,23 +255,48 @@ user.admin!  # Set role to admin
 user.user!   # Set role to user
 ```
 
+### Authorization Rules
+
+Defined in `app/models/ability.rb`:
+
+**Admin Users:**
+- Full access (manage) to all resources
+- Can create, read, update, and delete any user
+
+**Regular Users:**
+- Can read all resources
+- Can only update their own user profile
+- Cannot create or delete users
+
+**Guest Users (not authenticated):**
+- No access (authentication required for all endpoints)
+
 ## Project Structure
 
 ```
 app/
+├── controllers/
+│   ├── application_controller.rb    # Base controller with Doorkeeper & CanCanCan
+│   └── api/
+│       └── v1/
+│           └── users_controller.rb  # Users CRUD with authorization
 ├── models/
-│   └── user.rb              # User model with Devise & roles
+│   ├── ability.rb                   # CanCanCan authorization rules
+│   └── user.rb                      # User model with Devise & roles
+├── serializers/
+│   └── user_serializer.rb           # User JSON serialization
 config/
 ├── initializers/
-│   ├── devise.rb            # Devise configuration
-│   └── doorkeeper.rb        # Doorkeeper OAuth2 configuration
-└── database.yml             # Database configuration
+│   ├── devise.rb                    # Devise configuration
+│   └── doorkeeper.rb                # Doorkeeper OAuth2 configuration
+├── routes.rb                        # API routes
+└── database.yml                     # Database configuration
 db/
 ├── migrate/
 │   ├── *_devise_create_users.rb
 │   ├── *_create_doorkeeper_tables.rb
 │   └── *_add_name_and_role_to_users.rb
-└── seeds.rb                 # Admin user & OAuth app seeds
+└── seeds.rb                         # Admin user & OAuth app seeds
 ```
 
 ## Security Notes
@@ -151,6 +306,9 @@ db/
 - Access tokens expire after 24 hours
 - Refresh tokens are available for seamless re-authentication
 - Passwords are encrypted using bcrypt
+- All API endpoints require authentication (Doorkeeper OAuth2 token)
+- Authorization is enforced via CanCanCan based on user roles
+- Unauthorized access returns `403 Forbidden` error
 
 ## Development
 
